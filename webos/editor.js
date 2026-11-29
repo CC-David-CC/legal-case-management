@@ -7,7 +7,8 @@ import '../src/styles/print.css';
 import {app} from '../src/app.js';
 import {createStore,COLLECTIONS} from '../src/core/store.js';
 import {createMemoryBackend} from '../src/core/backend.js';
-import {parseBackup,buildBackup} from '../src/core/settings-backup.js';
+import {buildBackup} from '../src/core/settings-backup.js';
+import {readProjectBackup} from '../src/core/project.js';
 import {setUpFirm} from '../src/views/onboarding.js';
 import {setMoneyDefaults} from '../src/core/money.js';
 import {buildShell} from '../src/ui/shell.js';
@@ -22,15 +23,9 @@ window.mountJsonProject({app:'legal-case-management',version:1,async prepare(doc
   let seed={},files=new Map();
   if(doc){
     try {
-      seed=parseBackup(JSON.stringify(doc.backup));
-      for(const key of COLLECTIONS){
-        const rows=seed.collections[key];
-        if(!Array.isArray(doc.backup.collections[key]) || doc.backup.collections[key].length!==rows.length || rows.length!==new Set(rows.map(r=>r.id)).size)throw Error();
-      }
-      const clients=new Set(seed.collections.contacts.map(c=>c.id)),matters=new Set(seed.collections.matters.map(m=>m.id));
-      if(seed.collections.matters.some(m=>m.clientId && !clients.has(m.clientId)) || seed.collections.documents.some(d=>d.matterId && !matters.has(d.matterId)))throw Error();
+      seed=readProjectBackup(doc.backup);
       files=window.projectAttachments.unpack(attachments(seed.collections),doc.files);
-    }catch{throw Error('Invalid Legal Case Management project or document.');}
+    }catch(error){throw Error('Invalid Legal Case Management project or document. '+error.message);}
   }
   const store=createStore({backend:createMemoryBackend(seed)});
   await store.init();
