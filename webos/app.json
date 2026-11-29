@@ -1,0 +1,8 @@
+{
+  "id": "legal-case-management",
+  "name": "Legal Case Management",
+  "entry": "index.mjs",
+  "extension": ".legalcase",
+  "schema": "legal-case-management/1",
+  "scopedStorage": true
+}

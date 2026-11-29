@@ -120,13 +120,13 @@ export function buildShell({ onSignIn } = {}) {
       h('kbd', '/'),
     ),
     h('div.spacer'),
-    syncEl,
+    app.env==='webos'?null:syncEl,
     timer.node,
     createBtn,
     bellBtn,
     accountBtn,
   );
-  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn, onSignIn));
+  accountBtn.addEventListener('click', () => app.env==='webos' ? navigate('/settings/appearance') : openAccountMenu(accountBtn,onSignIn));
 
   const banner = app.demo
     ? h(
@@ -245,13 +245,13 @@ export function buildShell({ onSignIn } = {}) {
     accountBtn.replaceChildren(avatar(name, { color: '#4b5563', img: app.avatarUrl }));
   }
 
-  onRoute(updateActive);
+  const unroute=onRoute(updateActive);
   updateActive(currentRoute());
   updateBrand();
   updateBadges();
   updateSync();
   updateAccount();
-  store.subscribe((changed) => {
+  const unsubscribe=store.subscribe((changed) => {
     if (changed.has('settings') || changed.has('users')) {
       updateBrand();
       updateAccount();
@@ -260,11 +260,12 @@ export function buildShell({ onSignIn } = {}) {
     if (['tasks', 'matters', 'bills', 'payments', 'transactions', 'events'].some((c) => changed.has(c))) updateBadges();
   });
   // Date-based alerts change as the day goes on.
-  setInterval(updateBadges, 5 * 60 * 1000);
+  const interval=setInterval(updateBadges, 5 * 60 * 1000);
 
-  installShortcuts({ toggleRail: () => setRail(railMode === 'expanded' ? 'collapsed' : 'expanded'), createBtn });
+  const controller=new AbortController();
+  installShortcuts({signal:controller.signal,toggleRail: () => setRail(railMode === 'expanded' ? 'collapsed' : 'expanded'), createBtn });
 
-  return { root, main, updateAccount };
+  return {root,main,updateAccount,dispose(){timer.dispose();controller.abort();unroute();unsubscribe();clearInterval(interval);}};
 }
 
 // ---- Timer -------------------------------------------------------------------------
@@ -289,9 +290,9 @@ function timerWidget() {
     clearInterval(tick);
     if (s.running) tick = setInterval(() => (clock.textContent = formatClock(elapsedMs(getTimer()))), 1000);
   }
-  onTimerChange(draw);
+  const off=onTimerChange(draw);
   draw();
-  return { node };
+  return {node,dispose(){off();clearInterval(tick);}};
 }
 
 async function openTimerPanel(anchor) {
@@ -577,7 +578,7 @@ export function showShortcuts() {
   });
 }
 
-function installShortcuts({ toggleRail, createBtn }) {
+function installShortcuts({toggleRail,createBtn,signal}) {
   let gPending = false;
   let gTimer;
   document.addEventListener('keydown', (e) => {
@@ -620,5 +621,5 @@ function installShortcuts({ toggleRail, createBtn }) {
       gPending = true;
       gTimer = setTimeout(() => (gPending = false), 1200);
     }
-  });
+  },{signal});
 }

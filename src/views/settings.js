@@ -37,7 +37,8 @@ const SECTIONS = [
 ];
 
 export function render(ctx) {
-  const section = SECTIONS.find((s) => s.id === ctx.params.section) || SECTIONS[0];
+  const sections=app.env==='webos'?SECTIONS.filter(s=>!['team','data'].includes(s.id)):SECTIONS;
+  const section = sections.find((s) => s.id === ctx.params.section) || SECTIONS[0];
   const saved = h('span.save-state.subtle.small', { role: 'status', 'aria-live': 'polite' }, 'Changes save automatically');
   let savedTimer;
   const markSaved = () => {
@@ -51,10 +52,10 @@ export function render(ctx) {
     { 'aria-label': 'Settings sections' },
     h(
       'ul',
-      SECTIONS.map((s) => h('li', h('a.settings-link', { href: `#/settings/${s.id}`, 'aria-current': s.id === section.id ? 'page' : null }, icon(s.icon, 17), h('span', s.label)))),
+      sections.map((s) => h('li', h('a.settings-link', { href: `#/settings/${s.id}`, 'aria-current': s.id === section.id ? 'page' : null }, icon(s.icon, 17), h('span', s.label)))),
     ),
   );
-  const navSelect = select({ name: 'section', value: section.id, 'aria-label': 'Settings section', options: SECTIONS.map((s) => ({ value: s.id, label: s.label })) });
+  const navSelect = select({ name: 'section', value: section.id, 'aria-label': 'Settings section', options: sections.map((s) => ({ value: s.id, label: s.label })) });
   navSelect.addEventListener('change', () => navigate(`/settings/${navSelect.value}`));
 
   let content;
@@ -85,13 +86,13 @@ export function render(ctx) {
       content = customFieldsSection(ctx);
       break;
     case 'team':
-      content = teamSection(ctx);
+      content = import.meta.env.PROD ? null : teamSection(ctx);
       break;
     case 'appearance':
       content = appearanceSection();
       break;
     case 'data':
-      content = dataSection();
+      content = import.meta.env.PROD ? null : dataSection();
       break;
     default:
       content = firmSection(markSaved);

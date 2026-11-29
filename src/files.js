@@ -34,7 +34,7 @@ export async function saveFile(file, { folder = 'firm', name } = {}) {
   if (app.team?.url && file.size > TEAM_MAX_BYTES) throw new Error(`${fileName} is larger than 8 MB, the limit for files in a shared firm.`);
   const path = `docs/${safeName(folder)}/${newId()}-${safeName(fileName)}`;
   const type = file.type || guessType(fileName);
-  if (app.demo || typeof puter === 'undefined') {
+  if (app.env==='webos' || app.demo || typeof puter === 'undefined') {
     memory.set(path, file);
   } else if (app.team?.url) {
     await call(app.team.url, 'fileWrite', { path, data: await toBase64(file), type }, { timeoutMs: 120000 });
@@ -48,7 +48,7 @@ export async function readFile(ref) {
   let blob = memory.get(ref.path);
   if (!blob && typeof ref.demoText === 'string') blob = new Blob([ref.demoText], { type: 'text/plain' });
   if (!blob) {
-    if (app.demo || typeof puter === 'undefined') throw new Error('This file is not available in the demo.');
+    if (app.env==='webos' || app.demo || typeof puter === 'undefined') throw new Error('This file is not available in the demo.');
     if (app.team?.url) {
       const out = await call(app.team.url, 'fileRead', { path: ref.path }, { timeoutMs: 120000 });
       blob = new Blob([fromBase64(out.data)], { type: ref.type || out.type || '' });
@@ -83,7 +83,7 @@ export async function deleteFile(ref) {
   if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
   urlCache.delete(ref.path);
   // Sample documents carry their text and have no stored file.
-  if (app.demo || typeof puter === 'undefined' || typeof ref.demoText === 'string') return;
+  if (app.env==='webos' || app.demo || typeof puter === 'undefined' || typeof ref.demoText === 'string') return;
   if (app.team?.url) {
     await call(app.team.url, 'fileDelete', { path: ref.path });
     return;
@@ -145,3 +145,10 @@ function fromBase64(b64) {
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
+
+export function replaceProjectFiles(files) {
+  for(const url of urlCache.values()) URL.revokeObjectURL(url);
+  urlCache.clear();memory.clear();
+  for(const [path,blob] of files) memory.set(path,blob);
+}
+export function projectFile(path){return memory.get(path);}

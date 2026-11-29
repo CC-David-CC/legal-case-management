@@ -78,6 +78,7 @@ export function allowUnload() {
   leaving = true;
 }
 
+let routesDefined=false;
 export function startViews(main) {
   let active = null; // { dispose, dirty, lives }
   pageDirty = () => !!active?.dirty?.();
@@ -96,7 +97,7 @@ export function startViews(main) {
       if (l.colls === 'all' || l.colls.some((c) => changed.has(c))) l.draw();
     }
   });
-  app.store.subscribe((changed) => {
+  const unsubscribe=app.store.subscribe((changed) => {
     if (changed.size === 1 && changed.has('sync')) return;
     for (const c of changed) changedColls.add(c);
     flushLive();
@@ -216,18 +217,19 @@ export function startViews(main) {
     }
   }
 
+  const controller=new AbortController();
   window.addEventListener('beforeunload', (e) => {
     if (leaving) return;
     if (active?.dirty?.() || app.store.pendingCount()) {
       e.preventDefault();
       e.returnValue = '';
     }
-  });
+  },{signal:controller.signal});
 
-  defineRoutes();
-  onRoute(show);
+  if(!routesDefined){defineRoutes();routesDefined=true;}
+  const unroute=onRoute(show);
   startRouter();
-  return { current: currentRoute };
+  return {current:currentRoute,dispose(){token++;active?.dispose?.();active=null;controller.abort();unsubscribe();unroute();}};
 }
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]';
