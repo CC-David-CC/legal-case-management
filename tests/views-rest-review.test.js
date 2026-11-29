@@ -446,12 +446,11 @@ describe('generating and uploading documents', () => {
 
   it('keeps the upload dialog open with its files when nothing could be uploaded', async () => {
     await freshStore();
-    app.team = { url: 'https://team.example' }; // 8 MB limit per file
     const { openUploadDocuments } = await import('../src/views/docs-upload.js');
     openUploadDocuments();
     const input = document.querySelector('dialog input[type=file]');
     const big = new File(['x'], 'Scan.pdf', { type: 'application/pdf' });
-    Object.defineProperty(big, 'size', { value: 9 * 1024 * 1024 });
+    Object.defineProperty(big, 'size', { value: 51 * 1024 * 1024 });
     Object.defineProperty(input, 'files', { value: [big], configurable: true });
     input.dispatchEvent(new Event('change'));
     document.querySelector('dialog form').dispatchEvent(new Event('submit', { cancelable: true }));

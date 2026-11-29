@@ -110,7 +110,7 @@ describe('reports', () => {
 });
 
 describe('settings', () => {
-  const sections = ['firm', 'users', 'billing', 'practice', 'categories', 'tasks', 'lists', 'team', 'appearance', 'data'];
+  const sections = ['firm', 'users', 'billing', 'practice', 'categories', 'tasks', 'lists', 'fields', 'appearance'];
   it.each(sections)('renders the %s section', async (section) => {
     const { render } = await import('../src/views/settings.js');
     const out = render(ctxFor({ section }));
@@ -147,33 +147,6 @@ describe('settings', () => {
   });
 });
 
-describe('restoring a backup', () => {
-  it('describes how firm settings are restored the way they are', async () => {
-    const { vi } = await import('vitest');
-    const { dataSection } = await import('../src/views/settings-data.js');
-    app.store.saveSettings({ firm: { name: 'Rivera Law', phone: '555-0100' } });
-    const node = dataSection();
-    document.body.append(node);
-    let input;
-    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function () {
-      input = this;
-    });
-    [...node.querySelectorAll('button')].find((b) => b.textContent.includes('Restore from backup')).click();
-    click.mockRestore();
-    const backup = { app: 'legal', version: 1, settings: { firm: { name: 'Old Name LLP' } }, collections: {} };
-    Object.defineProperty(input, 'files', { value: [{ text: async () => JSON.stringify(backup) }] });
-    input.dispatchEvent(new Event('change'));
-    for (let i = 0; i < 20 && !document.querySelector('dialog[open]'); i++) await tick();
-    const dlg = document.querySelector('dialog[open]');
-    expect(dlg.textContent).not.toContain('Firm settings are replaced');
-    [...dlg.querySelectorAll('.dialog-foot button')].find((b) => b.textContent === 'Restore').click();
-    await tick();
-    // Settings the backup includes replace the current ones; the rest stay.
-    expect(app.settings().firm).toMatchObject({ name: 'Old Name LLP', phone: '555-0100' });
-    expect(dlg.textContent).toContain('settings it does not include stay as they are');
-  });
-});
-
 describe('onboarding', () => {
   it('creates the first user and default accounts', async () => {
     app.store = createStore({ backend: createMemoryBackend(), flushDelay: 0 });
@@ -182,7 +155,7 @@ describe('onboarding', () => {
     const { setUpFirm } = await import('../src/views/onboarding.js');
     setUpFirm({ firmName: 'Lovelace Law', currency: 'GBP', name: 'Ada Lovelace', role: 'lawyer', rateCents: 30000 });
     const [u] = app.store.all('users');
-    expect(u).toMatchObject({ name: 'Ada Lovelace', puterUsername: 'ada', rateCents: 30000 });
+    expect(u).toMatchObject({ name: 'Ada Lovelace', webosUsername: 'ada', rateCents: 30000 });
     expect(
       app.store
         .all('accounts')

@@ -37,7 +37,7 @@ window.mountJsonProject({app:'legal-case-management',version:1,async prepare(doc
   let shell,views,unsubscribe;
   return {
     activate(changed){
-      app.env='webos';app.store=store;app.user={uuid:identity.owner,username:identity.displayName};replaceProjectFiles(files);
+      app.store=store;app.user={uuid:identity.owner,username:identity.displayName};replaceProjectFiles(files);
       if(!doc)setUpFirm({name:identity.displayName,role:'lawyer',rateCents:0});
       history.replaceState({},'',location.pathname+location.search+'#/contacts');
       initTheme();setMoneyDefaults({currency:store.state.settings.currency});

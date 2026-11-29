@@ -152,65 +152,6 @@ describe('view host', () => {
     expect(document.activeElement.textContent).toBe(third);
   });
 
-  it('asks before signing out over a form with unsaved edits', async () => {
-    app.store = hostStore;
-    location.hash = '#/settings';
-    await until(() => main.textContent.includes('Mock settings'));
-    globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
-    const { buildShell } = await import('../src/ui/shell.js');
-    try {
-      app.demo = false;
-      state.dirty = true;
-      const shell = buildShell();
-      document.body.append(shell.root);
-      shell.root.querySelector('.account-btn').click();
-      await tick(5);
-      [...document.querySelectorAll('.account-pop button')].find((b) => b.textContent === 'Sign out').click();
-      expect(await until(() => document.querySelector('dialog[open]'))).toBeTruthy();
-      expect(document.querySelector('dialog[open]').textContent).toContain('This page has changes you have not saved');
-      [...document.querySelectorAll('dialog[open] .dialog-foot button')].find((b) => b.textContent === 'Cancel').click();
-      await tick(5);
-    } finally {
-      state.dirty = false;
-      app.demo = true;
-    }
-  });
-
-  it('asks once, not again on reload, when signing out with unsent changes', async () => {
-    app.store = hostStore;
-    globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
-    const pending = vi.spyOn(hostStore, 'pendingCount').mockReturnValue(2);
-    const asked = [];
-    const onUnload = (e) => asked.push(e.defaultPrevented);
-    window.addEventListener('beforeunload', onUnload);
-    const reload = vi.fn(() => {
-      const e = new Event('beforeunload', { cancelable: true });
-      window.dispatchEvent(e);
-      asked.push(e.defaultPrevented);
-    });
-    const realLocation = window.location;
-    const { buildShell } = await import('../src/ui/shell.js');
-    try {
-      app.demo = false;
-      const shell = buildShell();
-      document.body.append(shell.root);
-      vi.stubGlobal('location', { reload, hash: realLocation.hash, href: realLocation.href });
-      shell.root.querySelector('.account-btn').click();
-      await tick(5);
-      [...document.querySelectorAll('.account-pop button')].find((b) => b.textContent === 'Sign out').click();
-      await until(() => document.querySelector('dialog[open]'));
-      [...document.querySelectorAll('dialog[open] .dialog-foot button')].find((b) => b.textContent === 'Sign out anyway').click();
-      await until(() => reload.mock.calls.length);
-      expect(reload).toHaveBeenCalled();
-      expect(asked.at(-1)).toBe(false);
-    } finally {
-      vi.unstubAllGlobals();
-      pending.mockRestore();
-      window.removeEventListener('beforeunload', onUnload);
-      app.demo = true;
-    }
-  });
-
   it('asks once when the address changes again while asking about unsaved changes, then opens the latest page', async () => {
     app.store = hostStore;
     location.hash = '#/settings';

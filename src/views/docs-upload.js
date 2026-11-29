@@ -1,6 +1,6 @@
 /**
  * Uploading documents: a dialog with a drop zone, and a helper that stores
- * dropped files directly. Files go to the app's Puter folder (files.js);
+ * dropped files directly. Files go to the open project (files.js);
  * only a small reference is kept on the document record.
  */
 import '../styles/docs.css';
@@ -11,7 +11,7 @@ import { formDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { field, select } from '../ui/components.js';
 import { matterPicker } from './common.js';
-import { saveFile, fileIcon, MAX_BYTES, TEAM_MAX_BYTES } from '../files.js';
+import { saveFile, fileIcon, MAX_BYTES } from '../files.js';
 import { formatBytes } from '../core/format.js';
 import { categoryOptions } from './docs-actions.js';
 
@@ -22,7 +22,7 @@ import { categoryOptions } from './docs-actions.js';
 export async function uploadFiles(files, { matterId = null, category = '' } = {}) {
   const list = [...files].filter((f) => f && f.size !== undefined);
   if (!list.length) return [];
-  const limit = app.team?.url ? TEAM_MAX_BYTES : MAX_BYTES;
+  const limit = MAX_BYTES;
   const saved = [];
   const failed = [];
   const closeProgress = list.length > 1 ? toast(`Uploading ${list.length} files`, { type: 'info', duration: 60000 }) : null;
@@ -90,7 +90,7 @@ export function openUploadDocuments({ matterId = '', category = '' } = {}) {
     { for: inputId },
     h('span.drop-icon', icon('upload', 22)),
     h('span.drop-title', 'Drop files here or ', h('span.link-like', 'browse')),
-    h('span.subtle.small', `Up to ${formatBytes(app.team?.url ? TEAM_MAX_BYTES : MAX_BYTES)} per file`),
+    h('span.subtle.small', `Up to ${formatBytes(MAX_BYTES)} per file`),
   );
   bindDrop(zone, add);
 

@@ -7,21 +7,18 @@ import { icon } from './icons.js';
 import { openMenu, openPopover } from './menu.js';
 import { openDialog, confirmDialog } from './dialog.js';
 import { navigate, onRoute, currentRoute } from './router.js';
-import { segmented, avatar, textInput, field } from './components.js';
-import { getThemeMode, setThemeMode } from './theme.js';
+import { avatar, textInput, field } from './components.js';
 import { app, lookup, meId } from '../app.js';
 import { openSearch } from './search.js';
 import { createActions } from '../views/create.js';
-import { canSignOut, signOut } from '../platform.js';
-import { switchWorkspace } from '../team.js';
 import { getTimer, onTimerChange, elapsedMs, toggleTimer, updateTimer, resetTimer } from './timer.js';
 import { formatClock } from '../core/duration.js';
 import { matterLabel } from '../core/format.js';
 import { formatDate, diffDays, formatTime } from '../core/dates.js';
 import { billStatus, trustBalance } from '../core/finance.js';
-import { APP_NAME, allowUnload, hasUnsavedEdits } from './viewhost.js';
+import { APP_NAME } from './viewhost.js';
 
-export const REPO_URL = 'https://github.com/heyputer/everything';
+export const REPO_URL = 'https://github.com/CC-David-CC/legal-case-management';
 const RAIL_KEY = 'legal.rail';
 
 export const NAV = [
@@ -47,7 +44,7 @@ function sectionFor(route) {
   return NAV.find((n) => n.id === first)?.id || (first === 'settings' ? 'settings' : 'dashboard');
 }
 
-export function buildShell({ onSignIn } = {}) {
+export function buildShell() {
   const store = app.store;
   let railMode = 'expanded';
   try {
@@ -96,8 +93,7 @@ export function buildShell({ onSignIn } = {}) {
 
   // ---- Top bar ----------------------------------------------------------------
 
-  const syncEl = h('span.sync-status', { role: 'status', 'aria-live': 'polite' });
-  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': 'Account and appearance', title: 'Account' });
+  const accountBtn = h('button.account-btn', { type: 'button', 'aria-label': 'Appearance', title: 'Appearance' });
   const bellBadge = h('span.bell-badge', { hidden: true });
   const bellBtn = h('button.icon-btn.top-icon', { type: 'button', 'aria-label': 'Alerts', title: 'Alerts', onClick: () => openAlerts(bellBtn) }, icon('bell', 19), bellBadge);
   const timer = timerWidget();
@@ -120,23 +116,12 @@ export function buildShell({ onSignIn } = {}) {
       h('kbd', '/'),
     ),
     h('div.spacer'),
-    app.env==='webos'?null:syncEl,
     timer.node,
     createBtn,
     bellBtn,
     accountBtn,
   );
-  accountBtn.addEventListener('click', () => app.env==='webos' ? navigate('/settings/appearance') : openAccountMenu(accountBtn,onSignIn));
-
-  const banner = app.demo
-    ? h(
-        'section.demo-banner',
-        { 'aria-label': 'Demo mode' },
-        icon('info', 16),
-        h('span.grow', h('span.long', 'You are exploring a sample law firm. Changes stay in this tab and disappear when you leave.'), h('span.short', 'Sample firm. Changes are not saved.')),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your own firm'), h('span.short', 'Sign in')),
-      )
-    : null;
+  accountBtn.addEventListener('click', () => navigate('/settings/appearance'));
 
   const tabbar = h(
     'nav.tabbar',
@@ -155,7 +140,7 @@ export function buildShell({ onSignIn } = {}) {
     { dataset: { rail: railMode } },
     h('a.skip-link', { href: '#main', onClick: (e) => (e.preventDefault(), main.focus()) }, 'Skip to content'),
     rail,
-    h('div.main-col', topbar, banner, main),
+    h('div.main-col', topbar, main),
     tabbar,
   );
 
@@ -185,7 +170,7 @@ export function buildShell({ onSignIn } = {}) {
   function updateBrand() {
     const s = store.state.settings;
     firmName.textContent = s.firm.name || APP_NAME;
-    firmSub.textContent = app.demo ? 'Sample firm' : app.team && app.team.role !== 'owner' ? 'Firm member' : app.me()?.name || app.user?.username || 'Practice management';
+    firmSub.textContent = app.me()?.name || app.user?.username || 'Practice management';
   }
 
   const updateBadges = rafThrottle(() => {
@@ -209,37 +194,6 @@ export function buildShell({ onSignIn } = {}) {
     link.setAttribute('aria-label', n ? `${base}, ${label}` : base);
   }
 
-  function updateSync() {
-    const st = store.state;
-    const pending = store.pendingCount();
-    let cls = '';
-    let ic = 'cloud-check';
-    let text = 'Saved';
-    if (app.demo) {
-      cls = 'demo';
-      ic = 'eye';
-      text = 'Demo';
-    } else if (!st.online) {
-      cls = 'offline';
-      ic = 'cloud-off';
-      text = pending ? `Offline, ${pending} unsaved` : 'Offline';
-    } else if (pending || st.syncing) {
-      ic = 'refresh';
-      text = pending ? 'Saving' : 'Syncing';
-    } else if (st.error) {
-      // The server refused some changes; they were dropped, not saved.
-      cls = 'error';
-      ic = 'alert';
-      text = 'Some changes not saved';
-    }
-    syncEl.title = st.error && !st.online ? `Changes are kept on this device and will sync when the connection returns. (${st.error})` : cls === 'error' ? st.error : text;
-    // A live region: rewriting it unchanged would re-announce it on every edit.
-    if (syncEl.dataset.state === `${cls}|${text}`) return;
-    syncEl.dataset.state = `${cls}|${text}`;
-    syncEl.className = `sync-status ${cls}`;
-    syncEl.replaceChildren(icon(ic, 15), h('span.label', text));
-  }
-
   function updateAccount() {
     const name = app.me()?.name || app.user?.username || 'Guest';
     accountBtn.replaceChildren(avatar(name, { color: '#4b5563', img: app.avatarUrl }));
@@ -249,14 +203,12 @@ export function buildShell({ onSignIn } = {}) {
   updateActive(currentRoute());
   updateBrand();
   updateBadges();
-  updateSync();
   updateAccount();
   const unsubscribe=store.subscribe((changed) => {
     if (changed.has('settings') || changed.has('users')) {
       updateBrand();
       updateAccount();
     }
-    if (changed.has('sync') || changed.size) updateSync();
     if (['tasks', 'matters', 'bills', 'payments', 'transactions', 'events'].some((c) => changed.has(c))) updateBadges();
   });
   // Date-based alerts change as the day goes on.
@@ -418,114 +370,6 @@ export function openCreateMenu(anchor) {
     createActions().map((a) => (a.separator ? a : { label: a.label, icon: a.icon, run: a.run })),
     { label: 'Create new', align: 'end' },
   );
-}
-
-function openAccountMenu(anchor, onSignIn) {
-  // A small dialog rather than role=menu: it mixes a theme control with links.
-  openPopover(
-    anchor,
-    ({ close }) => {
-      const link = (label, ic, attrs) => h(attrs.href ? 'a.menu-item' : 'button.menu-item', { type: attrs.href ? null : 'button', ...attrs }, icon(ic, 16), h('span.grow', label));
-      const me = app.me();
-      const items = [
-        link('Settings', 'settings', { href: '#/settings', onClick: () => close() }),
-        link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
-        link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
-      ];
-      let footer = null;
-      if (app.demo) footer = link('Sign in with Puter', 'log-in', { onClick: () => (close(), onSignIn?.()) });
-      else if (canSignOut())
-        footer = link('Sign out', 'log-out', {
-          onClick: async () => {
-            close();
-            const unsent = app.store.pendingCount();
-            if (unsent || hasUnsavedEdits()) {
-              const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: unsent ? 'Some changes have not reached the cloud yet. Signing out now discards them.' : 'This page has changes you have not saved. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
-                danger: true,
-              });
-              if (!ok) return;
-            }
-            // Client data must not stay on a shared computer after signing out.
-            await app.store.clearCache().catch(() => {});
-            // Already confirmed above; the reload must not ask again.
-            allowUnload();
-            signOut();
-            location.hash = '';
-            location.reload();
-          },
-        });
-      return h(
-        'div.account-pop',
-        h(
-          'div.account-head',
-          avatar(me?.name || app.user?.username || 'Guest', { color: '#4b5563', img: app.avatarUrl, size: 'lg' }),
-          h(
-            'div.grow',
-            h('div.account-name', app.demo ? 'Sample firm' : me?.name || app.user?.username || ''),
-            h('div.subtle.small', app.demo ? 'Nothing is saved' : app.user ? `Signed in as ${app.user.username}` : ''),
-          ),
-        ),
-        h('div.menu-sep'),
-        h(
-          'div.account-theme',
-          h('div.menu-label', 'Appearance'),
-          segmented({
-            label: 'Theme',
-            value: getThemeMode(),
-            items: [
-              { value: 'system', label: 'System', icon: 'monitor' },
-              { value: 'light', label: 'Light', icon: 'sun' },
-              { value: 'dark', label: 'Dark', icon: 'moon' },
-            ],
-            onChange: (v) => setThemeMode(v),
-          }),
-        ),
-        firmSwitcher(close),
-        h('div.menu-sep'),
-        h('nav', { 'aria-label': 'Account' }, items),
-        footer ? [h('div.menu-sep'), footer] : null,
-      );
-    },
-    { align: 'end', label: 'Account and appearance', role: 'dialog', width: 300 },
-  );
-}
-
-/** The person's own firm and those they joined, when there is a choice. */
-function firmSwitcher(close) {
-  const ws = app.workspaces;
-  if (app.demo || !ws || !ws.joined?.length) return null;
-  const current = app.team && app.team.role !== 'owner' ? app.team.url : 'own';
-  const options = [
-    { id: 'own', label: 'My firm', sub: current === 'own' ? app.settings().firm.name || '' : '' },
-    ...ws.joined.map((j) => ({ id: j.url, label: j.business || 'Shared firm', sub: j.role === 'admin' ? 'Admin' : 'Member' })),
-  ];
-  return [
-    h('div.menu-sep'),
-    h('div.menu-label', 'Firm'),
-    h(
-      'div',
-      { role: 'group', 'aria-label': 'Switch firm' },
-      options.map((o) =>
-        h(
-          'button.menu-item',
-          {
-            type: 'button',
-            'aria-current': o.id === current ? 'true' : null,
-            onClick: () => {
-              close();
-              if (o.id !== current) switchWorkspace(o.id);
-            },
-          },
-          icon(o.id === 'own' ? 'home' : 'building', 16),
-          h('span.grow', o.label, o.sub ? h('span.menu-desc', o.sub) : null),
-          o.id === current ? icon('check', 16) : null,
-        ),
-      ),
-    ),
-  ];
 }
 
 function openMoreSheet() {
