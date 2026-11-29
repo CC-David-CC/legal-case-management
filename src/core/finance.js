@@ -15,10 +15,10 @@ import { newId } from './ids.js';
 
 // ---- Activities -------------------------------------------------------------
 
-export function activityAmount(a) {
+export function activityAmount(a, { currency } = {}) {
   if (!a) return 0;
-  if (a.kind === 'time') return timeValue(a.minutes, a.rateCents);
-  if (a.kind === 'expense') return mulCents(Number(a.priceCents) || 0, Number(a.qty ?? 1) || 0);
+  if (a.kind === 'time') return timeValue(a.minutes, a.rateCents, currency);
+  if (a.kind === 'expense') return mulCents(Number(a.priceCents) || 0, Number(a.qty ?? 1) || 0, 1, currency);
   return Number(a.amountCents) || 0; // flat fee
 }
 
@@ -70,9 +70,9 @@ export function lineFromActivity(a) {
   };
 }
 
-export function lineAmount(l) {
-  if (l.kind === 'time') return timeValue(l.minutes, l.rateCents);
-  if (l.kind === 'expense') return mulCents(Number(l.priceCents) || 0, Number(l.qty ?? 1) || 0);
+export function lineAmount(l, { currency } = {}) {
+  if (l.kind === 'time') return timeValue(l.minutes, l.rateCents, currency);
+  if (l.kind === 'expense') return mulCents(Number(l.priceCents) || 0, Number(l.qty ?? 1) || 0, 1, currency);
   return Number(l.amountCents) || 0;
 }
 
@@ -81,11 +81,11 @@ export function lineAmount(l) {
  * disbursements: the discount applies to fees only, and tax applies to fees
  * (and to expenses when the firm taxes them).
  */
-export function billTotals(bill) {
+export function billTotals(bill, { currency } = {}) {
   let fees = 0;
   let expenses = 0;
   for (const l of bill?.lines || []) {
-    const v = lineAmount(l);
+    const v = lineAmount(l, { currency });
     if (l.kind === 'expense') expenses += v;
     else fees += v;
   }
@@ -93,9 +93,9 @@ export function billTotals(bill) {
   let discount = 0;
   // Credit lines can make fees negative; a discount never goes below zero.
   const discountable = Math.max(0, fees);
-  if (d && Number(d.value) > 0) discount = d.type === 'amount' ? Math.min(discountable, Math.round(Number(d.value))) : percentOf(discountable, Math.min(100, Number(d.value)));
+  if (d && Number(d.value) > 0) discount = d.type === 'amount' ? Math.min(discountable, Math.round(Number(d.value))) : percentOf(discountable, Math.min(100, Number(d.value)), currency);
   const taxable = fees - discount + (bill?.taxExpenses ? expenses : 0);
-  const tax = Math.max(0, percentOf(taxable, Number(bill?.taxRate) || 0));
+  const tax = Math.max(0, percentOf(taxable, Number(bill?.taxRate) || 0, currency));
   const subtotal = fees + expenses;
   return { fees, expenses, subtotal, discount, tax, total: roundCents(subtotal - discount + tax) };
 }

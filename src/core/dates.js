@@ -32,6 +32,16 @@ export function nowTime(now = new Date()) {
   return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
 
+export function officeClock(timeZone, now = new Date()) {
+  if (!timeZone) return { day: today(now), time: nowTime(now) };
+  const parts = fmt({
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }, 'en-GB').formatToParts(now);
+  const value = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return { day: `${value.year}-${value.month}-${value.day}`, time: `${value.hour}:${value.minute}` };
+}
+
 export function addDays(iso, n) {
   const d = parseISODate(iso);
   d.setDate(d.getDate() + n);
@@ -98,11 +108,11 @@ export function minutesToTime(min) {
 }
 
 const fmtCache = new Map();
-function fmt(opts) {
-  const key = JSON.stringify(opts);
+function fmt(opts, locale) {
+  const key = JSON.stringify([locale, opts]);
   let f = fmtCache.get(key);
   if (!f) {
-    f = new Intl.DateTimeFormat(undefined, opts);
+    f = new Intl.DateTimeFormat(locale, opts);
     fmtCache.set(key, f);
   }
   return f;

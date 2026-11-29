@@ -101,10 +101,11 @@ export function render(ctx) {
 
 /** Save a settings patch after typing pauses, and right away on change. */
 function autosave(el, toPatch, markSaved, { event = 'input', delay = 450 } = {}) {
+  const store = app.store;
   const run = () => {
     const patch = toPatch(el);
     if (patch) {
-      app.store.saveSettings(patch);
+      store.saveSettings(patch);
       markSaved();
     }
   };
@@ -136,7 +137,8 @@ function firmSection(markSaved) {
       ? CURRENCIES.map(([c, n]) => ({ value: c, label: `${c}, ${n}` }))
       : [{ value: s.currency, label: s.currency }, ...CURRENCIES.map(([c, n]) => ({ value: c, label: `${c}, ${n}` }))],
   });
-  autosave(currency, (el) => ({ currency: el.value }), markSaved, { event: 'change' });
+  currency.disabled = Boolean(app.office);
+  if (!app.office) autosave(currency, (el) => ({ currency: el.value }), markSaved, { event: 'change' });
   const week = select({
     name: 'weekStart',
     value: String(s.weekStart || 0),
@@ -187,7 +189,7 @@ function firmSection(markSaved) {
       title: 'Regional',
       body: h(
         'div.stack',
-        h('div.grid-2', field('Currency', currency, { hint: 'Used for every amount in the app.' }), field('Week starts on', week)),
+        h('div.grid-2', field('Currency', currency, { hint: app.office ? 'Fixed for this office’s books.' : 'Used for amounts in this register.' }), field('Week starts on', week)),
         h('div.grid-2', field('Workday starts', dayStart), field('Workday ends', dayEnd, { hint: 'The calendar opens to these hours.' })),
       ),
     }),

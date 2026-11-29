@@ -12,7 +12,6 @@ import { field, textInput, textarea, select, moneyInput, checkbox, segmented } f
 import { matterPicker, contactPicker } from './common.js';
 import { billBalance, billTotals, checkTrustWithdrawal, matterAccountBalance } from '../core/finance.js';
 import { formatMoney } from '../core/money.js';
-import { today } from '../core/dates.js';
 import { PAYMENT_METHODS } from '../core/settings.js';
 import { contactName } from '../core/format.js';
 import { where } from '../core/derive.js';
@@ -104,7 +103,7 @@ export function openPaymentDialog({ billId = null, matterId = null, method: init
     body: h(
       'div.stack',
       field('Bill', billSel, { required: true }),
-      h('div.grid-2', field('Amount', amount, { required: true }), field('Date', textInput({ name: 'date', type: 'date', value: today() }), { required: true })),
+      h('div.grid-2', field('Amount', amount, { required: true }), field('Date', textInput({ name: 'date', type: 'date', value: app.today() }), { required: true })),
       h('div.grid-2', field('Method', method), field('Reference', textInput({ name: 'reference', placeholder: 'Check or confirmation number' }))),
       trustField,
       info,
@@ -272,7 +271,7 @@ export function openTrustDialog({ type = 'deposit', matterId = '', accountId = '
           sync();
         },
       }),
-      h('div.grid-2', field('Trust account', acct, { required: true }), field('Date', textInput({ name: 'date', type: 'date', value: today() }), { required: true })),
+      h('div.grid-2', field('Trust account', acct, { required: true }), field('Date', textInput({ name: 'date', type: 'date', value: app.today() }), { required: true })),
       field('Matter', matter, { required: true }),
       avail,
       h('div.grid-2', field('Amount', amount, { required: true }), field('Reference', textInput({ name: 'reference', placeholder: 'Check or wire number' }))),

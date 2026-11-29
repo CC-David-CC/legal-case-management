@@ -38,6 +38,14 @@ it('accepts a void bill with preserved historical lines after releasing its acti
   expect(() => readProjectBackup(doc)).not.toThrow();
 });
 
+it('accepts a removed source entry only after the bill is issued', () => {
+  const doc = backup();
+  doc.collections.activities = doc.collections.activities.filter(({ id }) => id !== 'expense');
+  expect(readProjectBackup(doc).collections.bills[0].lines).toHaveLength(3);
+  doc.collections.bills[0].status = 'draft';
+  expect(() => readProjectBackup(doc)).toThrow(/activity reference/);
+});
+
 it('reads the generated complete firm with time, expenses and invoices', () => {
   const doc = buildBackup(buildSampleData('2026-11-29'));
   expect(readProjectBackup(doc).counts.activities).toBeGreaterThan(100);

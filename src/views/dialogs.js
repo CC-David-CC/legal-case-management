@@ -13,7 +13,7 @@ import { matterPicker, contactPicker, userSelect, categorySelect, matterLink, co
 import { rateFor, activityAmount, lineFromActivity } from '../core/finance.js';
 import { formatMoney } from '../core/money.js';
 import { roundUpMinutes, formatHM, parseDuration } from '../core/duration.js';
-import { today, nowTime, timeToMinutes, minutesToTime, formatDate } from '../core/dates.js';
+import { timeToMinutes, minutesToTime, formatDate } from '../core/dates.js';
 import { contactName, matterLabel } from '../core/format.js';
 import { PRIORITIES } from '../core/settings.js';
 import { conflictSearch, matterDescriptionHits } from '../core/matters.js';
@@ -56,7 +56,8 @@ export function openActivityDialog(opts = {}) {
       });
 
   const matter = matterPicker({ value: existing?.matterId || opts.matterId || '', onChange: () => updateRate() });
-  const date = textInput({ name: 'date', type: 'date', value: existing?.date || opts.date || today(), required: true });
+  if (locked) matter.input.disabled = true;
+  const date = textInput({ name: 'date', type: 'date', value: existing?.date || opts.date || app.today(), required: true });
   const user = userSelect({ name: 'userId', value: userId, allowNone: false, required: true });
   user.addEventListener('change', () => updateRate());
   const desc = textarea({ name: 'description', value: existing?.description ?? opts.description ?? '', rows: 4, placeholder: 'What was done' });
@@ -201,7 +202,7 @@ export function openActivityDialog(opts = {}) {
         kind,
         date: fd.get('date'),
         userId: fd.get('userId'),
-        matterId: matter.value || null,
+        matterId: locked ? existing.matterId : matter.value || null,
         categoryId: fd.get('categoryId') || null,
         description: String(fd.get('description') || '').trim(),
         billable: !fd.get('nonBillable'),
@@ -288,7 +289,7 @@ export const EVENT_KINDS = [
 
 export function openEventDialog(opts = {}) {
   const e = opts.event || null;
-  const date = e?.date || opts.date || today();
+  const date = e?.date || opts.date || app.today();
   const startT = e?.start || opts.start || '09:00';
   const endT = e?.end || opts.end || minutesToTime((timeToMinutes(startT) || 540) + 60);
   const allDay = checkbox({ name: 'allDay', label: 'All day', checked: e ? !!e.allDay : !!opts.allDay });
@@ -392,7 +393,7 @@ export function openNoteDialog(opts = {}) {
       h(
         'div.grid-2',
         field('Subject', textInput({ name: 'subject', value: n?.subject || '', autofocus: true })),
-        field('Date', textInput({ name: 'date', type: 'date', value: n?.date || today() }), { required: true }),
+        field('Date', textInput({ name: 'date', type: 'date', value: n?.date || app.today() }), { required: true }),
       ),
       field('Note', textarea({ name: 'body', value: n?.body || '', rows: 10 }), { required: true }),
     ),
@@ -474,9 +475,9 @@ export function openLogDialog(opts = {}) {
       h(
         'div.grid-2',
         field('Subject', textInput({ name: 'subject', value: c?.subject || '', autofocus: true }), { required: true }),
-        field('Date', textInput({ name: 'date', type: 'date', value: c?.date || today() }), { required: true }),
+        field('Date', textInput({ name: 'date', type: 'date', value: c?.date || app.today() }), { required: true }),
       ),
-      h('div.grid-2', field('Matter', matter), contactField, toField, dirField, durField, field('Time', textInput({ name: 'time', type: 'time', value: c?.time || nowTime() }))),
+      h('div.grid-2', field('Matter', matter), contactField, toField, dirField, durField, field('Time', textInput({ name: 'time', type: 'time', value: c?.time || app.nowTime() }))),
       field('Details', textarea({ name: 'body', value: c?.body || '', rows: 6 })),
       addTime,
     ),
@@ -716,8 +717,8 @@ export function openConflictCheck(initial = '', { matterId = '', contactId = '' 
             if (descHits.length) lines.push('Mentioned in matter descriptions:', ...descHits.map((m) => `- ${matterLabel(m)}`));
             store().put('notes', {
               subject: `Conflict check: ${q}`,
-              body: lines.length ? `Potential matches found on ${formatDate(today())}:\n${lines.join('\n')}` : `No potential conflicts found on ${formatDate(today())}.`,
-              date: today(),
+              body: lines.length ? `Potential matches found on ${formatDate(app.today())}:\n${lines.join('\n')}` : `No potential conflicts found on ${formatDate(app.today())}.`,
+              date: app.today(),
               authorId: meId(),
               matterId: fileTo.value || null,
               contactId: onContact || null,

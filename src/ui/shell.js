@@ -44,7 +44,7 @@ function sectionFor(route) {
   return NAV.find((n) => n.id === first)?.id || (first === 'settings' ? 'settings' : 'dashboard');
 }
 
-export function buildShell() {
+export function buildShell({ officeTools } = {}) {
   const store = app.store;
   let railMode = 'expanded';
   try {
@@ -140,7 +140,7 @@ export function buildShell() {
     { dataset: { rail: railMode } },
     h('a.skip-link', { href: '#main', onClick: (e) => (e.preventDefault(), main.focus()) }, 'Skip to content'),
     rail,
-    h('div.main-col', topbar, main),
+    h('div.main-col', topbar, officeTools, main),
     tabbar,
   );
 

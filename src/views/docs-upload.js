@@ -11,7 +11,7 @@ import { formDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { field, select } from '../ui/components.js';
 import { matterPicker } from './common.js';
-import { saveFile, fileIcon, MAX_BYTES } from '../files.js';
+import { currentProjectFiles, saveFile, fileIcon, MAX_BYTES } from '../files.js';
 import { formatBytes } from '../core/format.js';
 import { categoryOptions } from './docs-actions.js';
 
@@ -22,6 +22,9 @@ import { categoryOptions } from './docs-actions.js';
 export async function uploadFiles(files, { matterId = null, category = '' } = {}) {
   const list = [...files].filter((f) => f && f.size !== undefined);
   if (!list.length) return [];
+  const store = app.store;
+  const authorId = meId();
+  const scope = currentProjectFiles();
   const limit = MAX_BYTES;
   const saved = [];
   const failed = [];
@@ -32,15 +35,15 @@ export async function uploadFiles(files, { matterId = null, category = '' } = {}
       continue;
     }
     try {
-      const ref = await saveFile(f, { folder: matterId || 'firm' });
+      const ref = await saveFile(f, { folder: matterId || 'firm', files: scope });
       saved.push(
-        app.store.put('documents', {
+        store.put('documents', {
           matterId: matterId || null,
           name: f.name || ref.name,
           category: category || '',
           folder: '',
           description: '',
-          authorId: meId(),
+          authorId,
           file: ref,
         }),
       );

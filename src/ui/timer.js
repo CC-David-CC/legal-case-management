@@ -17,6 +17,7 @@ const key = () => `legal.timer.${app.user?.uuid || (app.demo ? 'demo' : 'local')
 const blank = () => ({ running: false, startedAt: 0, accumulated: 0, matterId: '', description: '', categoryId: '' });
 
 export function getTimer() {
+  if (app.timerSession) return { ...blank(), ...app.timerSession.state };
   try {
     const raw = JSON.parse(localStorage.getItem(key()) || 'null');
     return raw && typeof raw === 'object' ? { ...blank(), ...raw } : blank();
@@ -26,10 +27,15 @@ export function getTimer() {
 }
 
 function save(state) {
-  memoryState = state;
-  try {
-    localStorage.setItem(key(), JSON.stringify(state));
-  } catch {}
+  if (app.timerSession) {
+    app.timerSession.state = state;
+    app.timerSession.changed();
+  } else {
+    memoryState = state;
+    try {
+      localStorage.setItem(key(), JSON.stringify(state));
+    } catch {}
+  }
   for (const fn of listeners) fn(state);
 }
 
@@ -102,6 +108,6 @@ export function resetTimer() {
 // Another tab changed the timer.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
-    if (e.key === key()) for (const fn of listeners) fn(getTimer());
+    if (!app.timerSession && e.key === key()) for (const fn of listeners) fn(getTimer());
   });
 }

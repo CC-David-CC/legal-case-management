@@ -108,11 +108,11 @@ export function centsStep(currency = defaults.currency) {
  * exact half cent (6.35% of $410.00 = $26.035) is never lost to binary
  * floating point error.
  */
-export function mulCents(cents, factor, divisor = 1) {
+export function mulCents(cents, factor, divisor = 1, currency) {
   const c = Math.round(Number(cents));
   const f = Math.round((Number(factor) || 0) * 1e6);
   if (!Number.isFinite(c) || !Number.isFinite(f)) return 0;
-  const step = centsStep();
+  const step = centsStep(currency);
   const dn = Math.round(divisor * 1e6) * step;
   const nn = c * f;
   if (Number.isSafeInteger(nn)) {
@@ -129,6 +129,6 @@ export function mulCents(cents, factor, divisor = 1) {
 }
 
 /** Percentage of an amount in cents, rounded to whole cents. pct is 0-100. */
-export function percentOf(cents, pct) {
-  return mulCents(cents, pct, 100);
+export function percentOf(cents, pct, currency) {
+  return mulCents(cents, pct, 100, currency);
 }

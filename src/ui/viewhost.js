@@ -103,6 +103,14 @@ export function startViews(main) {
     flushLive();
   });
 
+  const askToLeave = () => confirmDialog({
+    title: 'Discard unsaved changes?',
+    message: 'You have changes on this page that have not been saved.',
+    confirmLabel: 'Discard changes',
+    cancelLabel: 'Keep editing',
+    danger: true,
+  });
+
   async function show(r) {
     if (ignoreNext) {
       ignoreNext = false;
@@ -112,13 +120,7 @@ export function startViews(main) {
     if (asking) return;
     if (active?.dirty?.()) {
       asking = true;
-      const leave = await confirmDialog({
-        title: 'Discard unsaved changes?',
-        message: 'You have changes on this page that have not been saved.',
-        confirmLabel: 'Discard changes',
-        cancelLabel: 'Keep editing',
-        danger: true,
-      });
+      const leave = await askToLeave();
       asking = false;
       if (!leave) {
         // Put the address back. A link to this same page never changed it,
@@ -229,7 +231,7 @@ export function startViews(main) {
   if(!routesDefined){defineRoutes();routesDefined=true;}
   const unroute=onRoute(show);
   startRouter();
-  return {current:currentRoute,dispose(){token++;active?.dispose?.();active=null;controller.abort();unsubscribe();unroute();}};
+  return {current:currentRoute,canLeave:() => !active?.dirty?.() || askToLeave(),dispose(){token++;active?.dispose?.();active=null;controller.abort();unsubscribe();unroute();}};
 }
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]';

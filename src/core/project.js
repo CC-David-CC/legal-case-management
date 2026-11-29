@@ -36,6 +36,8 @@ export function readProjectBackup(backup) {
       if (!line || typeof line !== 'object') throw new Error('A bill has an invalid line.');
       if (!line.activityId) continue; // manual fees and adjustments have no source entry
       const activity = activities.get(line.activityId);
+      // Issued bills preserve their lines when an underlying entry is removed.
+      if (!activity && bill.status === 'issued') continue;
       if (!activity || activity.matterId !== bill.matterId || billedActivities.has(line.activityId)) {
         throw new Error('A bill line has a missing, duplicate or unrelated activity reference.');
       }

@@ -2,7 +2,7 @@
 import { newId } from './core/ids.js';
 
 export const MAX_BYTES = 50 * 1024 * 1024;
-const memory = new Map(); // project path -> Blob
+let memory = new Map(); // project path -> Blob
 const urlCache = new Map(); // path -> object URL
 
 function safeName(name) {
@@ -15,12 +15,16 @@ function safeName(name) {
 }
 
 /** Store one Blob or File; resolves the file reference. */
-export async function saveFile(file, { folder = 'firm', name } = {}) {
+export function currentProjectFiles() {
+  return memory;
+}
+
+export async function saveFile(file, { folder = 'firm', name, files = memory } = {}) {
   const fileName = name || file.name || 'document';
   if (file.size > MAX_BYTES) throw new Error(`${fileName} is larger than 50 MB.`);
   const path = `docs/${safeName(folder)}/${newId()}-${safeName(fileName)}`;
   const type = file.type || guessType(fileName);
-  memory.set(path, file);
+  files.set(path, file);
   return { path, name: fileName, type, size: file.size };
 }
 
@@ -40,6 +44,7 @@ const PASSIVE_TYPES = /^(image\/(png|jpeg|gif|webp|avif)|application\/pdf)$/i;
 /** URL for viewing a file. Cached for the session. */
 export async function fileUrl(ref) {
   if (urlCache.has(ref.path)) return urlCache.get(ref.path);
+  const scope = memory;
   let blob = await readFile(ref);
   let url;
   if (/^image\/svg\+xml$/i.test(blob.type)) url = `data:image/svg+xml;base64,${await toBase64(blob)}`;
@@ -47,7 +52,8 @@ export async function fileUrl(ref) {
     if (!PASSIVE_TYPES.test(blob.type)) blob = new Blob([blob], { type: 'application/octet-stream' });
     url = URL.createObjectURL(blob);
   }
-  urlCache.set(ref.path, url);
+  if (scope === memory) urlCache.set(ref.path, url);
+  else if (url.startsWith('blob:')) URL.revokeObjectURL(url);
   return url;
 }
 
@@ -104,7 +110,7 @@ async function toBase64(blob) {
 
 export function replaceProjectFiles(files) {
   for(const url of urlCache.values()) URL.revokeObjectURL(url);
-  urlCache.clear();memory.clear();
-  for(const [path,blob] of files) memory.set(path,blob);
+  urlCache.clear();
+  memory = files;
 }
-export function projectFile(path){return memory.get(path);}
+export function projectFile(path, files = memory) { return files.get(path); }

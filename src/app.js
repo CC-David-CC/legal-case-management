@@ -2,7 +2,7 @@
  * Shared runtime context: the store, the signed-in person, and lookups views
  * use often. Set once at boot.
  */
-import { today as todayISO } from './core/dates.js';
+import { officeClock } from './core/dates.js';
 import { contactName } from './core/format.js';
 
 export const app = {
@@ -10,7 +10,10 @@ export const app = {
   user: null, // { username, uuid } of the WebOS session, or null in the demo
   demo: false,
   avatarUrl: null,
-  today: () => todayISO(),
+  office: null,
+  timerSession: null,
+  today: () => officeClock(app.office?.zone).day,
+  nowTime: () => officeClock(app.office?.zone).time,
   settings: () => app.store.state.settings,
   /** The firm user record for the person using the app (see meId). */
   me: () => app.store.get('users', meId()) || null,

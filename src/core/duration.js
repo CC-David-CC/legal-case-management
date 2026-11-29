@@ -74,6 +74,6 @@ export function formatClock(ms) {
 }
 
 /** Value of a time entry in cents: hours times hourly rate. */
-export function timeValue(minutes, rateCents) {
-  return mulCents(Number(rateCents) || 0, Number(minutes) || 0, 60);
+export function timeValue(minutes, rateCents, currency) {
+  return mulCents(Number(rateCents) || 0, Number(minutes) || 0, 60, currency);
 }
