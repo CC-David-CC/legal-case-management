@@ -2,7 +2,7 @@
 
 Open **Office → Legal Case Management** to organize clients, matters, appointments, and documents. Record time, expenses, billing, and account entries in the browser.
 
-Save an editable `.legalcase` project, including attachments, in **My files**. Reopen it from Files when you return. Anon projects are temporary within the guest session.
+Save a case project in **My files** and reopen it from Files. The PostgreSQL-backed WebOS preview stores signed-in matter and billing facts and generates the editable `.legalcase` document on open or download. Original attachments retain their exact bytes. Anon projects are temporary within the guest session.
 
 With Node 24.22.3, run `npm ci`, `npm test -- --maxWorkers=2`, and `npm run build`. The JavaScript editor uses the WebOS Desktop document host. [Integration and physical phone replay](WEBOS.md)
 

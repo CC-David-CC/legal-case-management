@@ -137,8 +137,9 @@ function firmSection(markSaved) {
       ? CURRENCIES.map(([c, n]) => ({ value: c, label: `${c}, ${n}` }))
       : [{ value: s.currency, label: s.currency }, ...CURRENCIES.map(([c, n]) => ({ value: c, label: `${c}, ${n}` }))],
   });
-  currency.disabled = Boolean(app.office);
-  if (!app.office) autosave(currency, (el) => ({ currency: el.value }), markSaved, { event: 'change' });
+  const fixedCurrency = Boolean(app.office) || app.store.all('bills').some(bill => ['issued', 'void'].includes(bill.status));
+  currency.disabled = fixedCurrency;
+  if (!fixedCurrency) autosave(currency, (el) => ({ currency: el.value }), markSaved, { event: 'change' });
   const week = select({
     name: 'weekStart',
     value: String(s.weekStart || 0),
@@ -189,7 +190,7 @@ function firmSection(markSaved) {
       title: 'Regional',
       body: h(
         'div.stack',
-        h('div.grid-2', field('Currency', currency, { hint: app.office ? 'Fixed for this office’s books.' : 'Used for amounts in this register.' }), field('Week starts on', week)),
+        h('div.grid-2', field('Currency', currency, { hint: fixedCurrency ? 'Fixed for this office’s books.' : 'Used for amounts in this register.' }), field('Week starts on', week)),
         h('div.grid-2', field('Workday starts', dayStart), field('Workday ends', dayEnd, { hint: 'The calendar opens to these hours.' })),
       ),
     }),

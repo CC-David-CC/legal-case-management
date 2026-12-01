@@ -4,5 +4,7 @@
   "entry": "index.mjs",
   "extension": ".legalcase",
   "schema": "legal-case-management/1",
-  "scopedStorage": true
+  "scopedStorage": true,
+  "teamProjects": true,
+  "teamProjectHint": "Sharing includes every office in this project, including confidential matter notes, billing records and original attachments."
 }
