@@ -228,6 +228,13 @@ BEGIN
             RAISE EXCEPTION 'Invalid or duplicate identifier in %',c;
         END IF;
     END LOOP;
+    IF EXISTS(SELECT FROM jsonb_array_elements(collections->'users') u WHERE u ? 'webosSubject'
+            AND (jsonb_typeof(u->'webosSubject') IS DISTINCT FROM 'string'
+                OR u->>'webosSubject' !~ '^user:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'))
+        OR EXISTS(SELECT FROM jsonb_array_elements(collections->'users') u WHERE u ? 'webosSubject'
+            GROUP BY u->>'webosSubject' HAVING count(*)>1) THEN
+        RAISE EXCEPTION 'Invalid or duplicate WebOS editor identity';
+    END IF;
     IF EXISTS(SELECT FROM jsonb_array_elements(collections->'matters') m
         WHERE m->>'status' IS NULL OR m->>'status' NOT IN ('open','pending','closed')
             OR jsonb_typeof(m->'description') IS DISTINCT FROM 'string'

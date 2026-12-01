@@ -2,6 +2,9 @@ import { expect, it } from 'vitest';
 import { buildSampleData } from '../src/core/sample.js';
 import { buildBackup } from '../src/core/settings-backup.js';
 import { readProjectBackup } from '../src/core/project.js';
+import { app, meId, registerProjectEditor } from '../src/app.js';
+import { createMemoryBackend } from '../src/core/backend.js';
+import { createStore } from '../src/core/store.js';
 
 function backup() {
   return buildBackup({
@@ -16,6 +19,34 @@ function backup() {
     },
   });
 }
+
+it('reuses the immutable editor link and keeps a recycled username distinct', async () => {
+  const original = 'user:11111111-1111-4111-8111-111111111111';
+  const current = 'user:22222222-2222-4222-8222-222222222222';
+  const identity = { kind: 'registered', owner: current, displayName: 'reviewer' };
+  const previous = { store: app.store, user: app.user };
+  const store = createStore({ backend: createMemoryBackend() });
+  await store.init();
+  const first = store.put('users', { name: 'First editor', webosSubject: original, webosUsername: 'reviewer' });
+  const legacy = store.put('users', { name: 'Imported solo editor', webosUsername: 'reviewer' });
+  try {
+    app.store = store;
+    app.user = { uuid: current, username: identity.displayName, kind: identity.kind };
+    expect(meId()).toBeNull();
+    registerProjectEditor(store, identity);
+    registerProjectEditor(store, identity);
+    expect(store.all('users')).toHaveLength(3);
+    expect(meId()).not.toBe(first.id);
+    expect(meId()).not.toBe(legacy.id);
+    expect(store.get('users', meId()).webosSubject).toBe(current);
+    const doc = backup();
+    doc.collections.users = [...store.all('users'), { id: 'duplicate-subject', webosSubject: current }];
+    expect(() => readProjectBackup(doc)).toThrow(/duplicate WebOS editor identity/);
+  } finally {
+    Object.assign(app, previous);
+    await store.flush();
+  }
+});
 
 it('preserves valid matter billing links and rejects missing or cross-matter links', () => {
   const doc = backup();

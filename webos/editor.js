@@ -4,7 +4,7 @@ import '../src/styles/components.css';
 import '../src/styles/shell.css';
 import '../src/styles/views.css';
 import '../src/styles/print.css';
-import { app } from '../src/app.js';
+import { app, registerProjectEditor } from '../src/app.js';
 import { createMemoryBackend } from '../src/core/backend.js';
 import { setMoneyDefaults } from '../src/core/money.js';
 import { availableOfficeProfile, officeDocuments, officeSummary, readOfficeTimer } from '../src/core/offices.js';
@@ -23,7 +23,7 @@ function attachments(collections) {
   return collections.documents.flatMap((row) => row.file ? [row.file] : []);
 }
 
-async function prepareOffice(profile, document, currency) {
+async function prepareOffice(profile, document, currency, identity) {
   let seed = {};
   let files = new Map();
   if (document) {
@@ -32,6 +32,7 @@ async function prepareOffice(profile, document, currency) {
   }
   const store = createStore({ backend: createMemoryBackend(seed) });
   await store.init();
+  if (document) registerProjectEditor(store, identity);
   return {
     profile, store, files, currency, needsSetup: !document,
     timer: { state: readOfficeTimer(document?.timer, store), changed: null },
@@ -54,7 +55,7 @@ window.mountJsonProject({
   async prepare(doc, identity) {
     const offices = [];
     try {
-      for (const { profile, document } of officeDocuments(doc)) offices.push(await prepareOffice(profile, document));
+      for (const { profile, document } of officeDocuments(doc)) offices.push(await prepareOffice(profile, document, undefined, identity));
     } catch (error) {
       throw new Error('Invalid Legal Case Management project or document. ' + error.message);
     }
@@ -69,7 +70,7 @@ window.mountJsonProject({
       shell?.dispose();
       app.office = office.profile;
       app.store = office.store;
-      app.user = { uuid: identity.owner, username: identity.displayName };
+      app.user = { uuid: identity.owner, username: identity.displayName, kind: identity.kind };
       app.timerSession = office.timer;
       office.timer.changed = changed;
       replaceProjectFiles(office.files);
@@ -104,7 +105,7 @@ window.mountJsonProject({
         return;
       }
       if (!CURRENCIES.some(([code]) => code === fields.currency)) throw new Error('Choose a supported currency.');
-      const office = await prepareOffice(profile, null, fields.currency);
+      const office = await prepareOffice(profile, null, fields.currency, identity);
       offices.push(office);
       changed();
       switchOffice(office);

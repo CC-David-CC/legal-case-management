@@ -13,6 +13,7 @@ export function setUpFirm({ firmName, currency, name, role, rateCents }) {
     targetHours: role === 'lawyer' ? 120 : 0,
     color: PALETTE[0],
     webosUsername: username,
+    ...(app.user?.kind === 'registered' ? { webosSubject: app.user.uuid } : {}),
     active: true,
   });
   if (!store.all('accounts').some((a) => a.type === 'trust'))

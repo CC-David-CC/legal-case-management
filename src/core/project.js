@@ -12,6 +12,12 @@ export function readProjectBackup(backup) {
     }
   }
 
+  const subjects = collections.users.filter(u => Object.hasOwn(u, 'webosSubject')).map(u => u.webosSubject);
+  if (subjects.some(subject => typeof subject !== 'string' || !/^user:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(subject)) ||
+      new Set(subjects).size !== subjects.length) {
+    throw new Error('Invalid or duplicate WebOS editor identity.');
+  }
+
   const contacts = new Set(collections.contacts.map(({ id }) => id));
   const matters = new Set(collections.matters.map(({ id }) => id));
   for (const matter of collections.matters) {

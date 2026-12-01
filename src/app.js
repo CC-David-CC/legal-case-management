@@ -25,12 +25,24 @@ export const app = {
  */
 export function meId() {
   const users = app.store.all('users');
+  if (app.user?.kind === 'registered') return users.find(u => u.webosSubject === app.user.uuid)?.id ?? null;
   if (app.user?.username) {
     const linked = users.find((u) => u.webosUsername && u.webosUsername.toLowerCase() === app.user.username.toLowerCase());
     if (linked) return linked.id;
   }
   const first = users.filter((u) => u.active !== false).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   return (first.find((u) => u.role === 'lawyer') || first[0])?.id || null;
+}
+
+/** Bind the signed-in editor's portable roster entry to the immutable Files subject. */
+export function registerProjectEditor(store, identity) {
+  if (identity.kind !== 'registered' || store.all('users').some(user => user.webosSubject === identity.owner)) return;
+  store.put('users', {
+    name: identity.displayName,
+    email: '', role: 'lawyer', rateCents: 0, targetHours: 0, active: true,
+    webosUsername: identity.displayName,
+    webosSubject: identity.owner,
+  });
 }
 
 export const lookup = {

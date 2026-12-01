@@ -140,6 +140,8 @@ def verify(database, start, reference):
                 ('Fractional minor units',lambda d:collections(d)['accounts'][0].update(openingBalanceCents=0.25)),
                 ('Money value outside the editable format range',lambda d:collections(d)['accounts'][0].update(openingBalanceCents=9007199254740992)),
                 ('Structured money value',lambda d:collections(d)['accounts'][0].update(openingBalanceCents={'cents':2})),
+                ('Repeated immutable editor identity',lambda d:collections(d)['users'].extend([
+                    dict(id='reviewer-a',webosSubject=manager[0]),dict(id='reviewer-b',webosSubject=manager[0])])),
             ):
                 invalid=deepcopy(changed)
                 alter(invalid)
