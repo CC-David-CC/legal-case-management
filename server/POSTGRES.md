@@ -1,5 +1,7 @@
 # Legal Case Management PostgreSQL storage
 
+The Files gateway uses the same Legal Case Management codec for account catalog projects and named `.legalcase` entries.
+
 WebOS Files recognizes `.legalcase` and generates the editable document from the exact accepted revision. The PostgreSQL preview validates each office separately, then commits its changed records, original attachment references and Files revision in one transaction. Workspaces use the existing WebOS account and project boundaries.
 
 ## Keys and dependencies

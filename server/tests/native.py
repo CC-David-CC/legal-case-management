@@ -11,10 +11,10 @@ from uuid import uuid4
 import psycopg
 
 
-def verify(database, start, reference):
+def verify(database, start, reference, *, catalog=False):
     checks = []
     timings = {}
-    if database != 'webos_qa_legal_native01':
+    if database != 'webos_qa_legal_native01' and not database.startswith('webos_qa_legal_catalog'):
         raise ValueError('Use the isolated Legal Case Management database')
     with psycopg.connect(dbname=database) as db:
         sql = db.execute
@@ -49,8 +49,18 @@ def verify(database, start, reference):
                 yield
                 sql('RESET ROLE')
 
+        projects = {}
+
         def save(name, project, prior=None):
             body = json.dumps(project,indent=2,ensure_ascii=False).encode()
+            if catalog:
+                if name not in projects:
+                    projects[name] = uuid4()
+                item = projects[name]
+                saved, title, accepted, digest, size = sql('SELECT * FROM webos_legal.save_project(%s,%s,%s,%s)',
+                    (item,name,revision(prior) if prior else None,body)).fetchone()
+                assert saved == item and title == name
+                return saved, int(accepted.rsplit('.',1)[1]), digest, size, True
             row = sql('SELECT * FROM webos_files.accept_transfer(%s,%s,%s,%s,%s)',([name],prior[2] if prior else None,
                 body,sha256(body).hexdigest(),revision(prior) if prior else None)).fetchone()
             assert row[4] is True
@@ -60,7 +70,10 @@ def verify(database, start, reference):
             return f'{row[0]}.{row[1]}'
 
         def opened(name, row):
-            body, = sql('SELECT webos_files.open_generated(%s,%s,%s)',([name],*row[:2])).fetchone()
+            if catalog:
+                body, = sql('SELECT body FROM webos_legal.open_project(%s,%s)',(row[0],revision(row))).fetchone()
+            else:
+                body, = sql('SELECT webos_files.open_generated(%s,%s,%s)',([name],*row[:2])).fetchone()
             assert sha256(body).hexdigest()==row[2] and len(body)==row[3]
             return json.loads(body)
 
@@ -113,6 +126,11 @@ def verify(database, start, reference):
             check('Three offices keep separate currencies, activity IDs, order, timer and attachments',opened(filename,third)==rich)
             fourth = save(filename,changed,third)
             check('One note edit changes the accepted digest',opened(filename,fourth)==changed and fourth[2]!=third[2])
+            if catalog:
+                check('Catalog lists the current receipt only',sql(
+                    'SELECT id,title,revision,digest,size FROM webos_legal.list_projects(NULL)').fetchall()==
+                    [(fourth[0],filename,revision(fourth),fourth[2],fourth[3])])
+                reject('Opening a stale expected revision fails','WF409',lambda:opened(filename,third))
             reject('A stale revision cannot overwrite the accepted note','WF409',lambda:save(filename,rich,third))
 
             for label, alter in (
@@ -173,11 +191,19 @@ def verify(database, start, reference):
             timings['scaleReopenSeconds']=round(time.monotonic()-then,3)
 
         with session(worker):
-            reject('Separate account cannot read a known manager revision','WF409',lambda:opened(filename,fifth))
+            reject('Separate account cannot read a known manager revision',
+                   'WF404' if catalog else 'WF409',lambda:opened(filename,fifth))
+            if catalog:
+                check('Worker catalog does not list the manager case',
+                      sql('SELECT id FROM webos_legal.list_projects(NULL)').fetchall()==[])
+                projects.clear()
             own=save(filename,start)
             check('Same filename and project key are independent in another account',own[0]!=first[0])
         with session(outsider):
-            reject('Ordinary account cannot upload a restricted legal project','42501',lambda:save(filename,start))
+            reject('Ordinary account cannot save a restricted legal project','42501',lambda:save(filename,start))
+            if catalog:
+                reject('Ordinary account cannot list legal projects','42501',
+                       lambda:sql('SELECT * FROM webos_legal.list_projects(NULL)'))
 
         check('A single edited note created one scalar and zero new order rows',sql("""
             SELECT (SELECT count(*) FROM webos_legal.field_fact WHERE subject=%s AND item=%s AND since=4),
