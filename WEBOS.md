@@ -8,7 +8,7 @@ The native legal views handle matter history, time and billing locally. Time tra
 
 ## Physical phone replay
 
-1. Sign in, choose Office → Legal Case Management and add a test contact. From that contact create a matter with a description and practice area. Open Documents and upload a test file.
+1. Sign in, choose Management → Client Services → Legal Case Management and add a test contact. From that contact create a matter with a description and practice area. Open Documents and upload a test file.
 2. Save as Legal case review, close and sign in again. Open the project from Legal Case Management, find the matter and check the associated contact and attachment.
 3. Edit the matter description. Keep the edit pending while another session accepts a newer revision. Try saving the older revision, then use Save as to keep the draft separately. Download the accepted project and import it as a new draft.
 4. In Anon, create a different contact, save the project and reopen it from My files. Open a fresh guest session and check that the saved guest project and account files are absent.

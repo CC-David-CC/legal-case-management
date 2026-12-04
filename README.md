@@ -1,6 +1,6 @@
 # Legal Case Management for WebOS
 
-Open **Office → Legal Case Management** to organize clients, matters, appointments, and documents. Record time, expenses, billing, and account entries in the browser.
+Open **Management → Client Services → Legal Case Management** to organize clients, matters, appointments, and documents. Record time, expenses, billing, and account entries in the browser.
 
 Signed in, use **Save**, **Save as** and **Open** inside Legal Case Management. PostgreSQL keeps your workspace’s accepted matter, time and billing records. **Download** exports an editable `.legalcase` with its exact attachments. **Import** opens a portable project as a draft. Existing `.legalcase` entries in **My files** still open in the app. **Team projects** uses current WebOS business membership and project grants. In Anon, use temporary **My files** for the life of your guest session.
 
