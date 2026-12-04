@@ -18,7 +18,6 @@ import { formatDate, diffDays, formatTime } from '../core/dates.js';
 import { billStatus, trustBalance } from '../core/finance.js';
 import { APP_NAME } from './viewhost.js';
 
-export const REPO_URL = 'https://github.com/CC-David-CC/legal-case-management';
 const RAIL_KEY = 'legal.rail';
 
 export const NAV = [
@@ -81,12 +80,6 @@ export function buildShell({ officeTools } = {}) {
     h(
       'div.rail-foot',
       settingsLink,
-      h(
-        'a.nav-link',
-        { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'data-tip': 'Source code on GitHub', 'aria-label': 'Source code on GitHub (opens in a new tab)' },
-        icon('github', 18),
-        h('span.label', 'Source on GitHub'),
-      ),
       railToggle,
     ),
   );
@@ -386,7 +379,6 @@ function openMoreSheet() {
           [...more, { id: 'settings', label: 'Settings', icon: 'settings', href: '#/settings' }].map((n) =>
             h('li', h('a.list-item', { href: n.href, onClick: () => close() }, icon(n.icon, 20), h('span.grow', n.label), icon('chevron-right', 16))),
           ),
-          h('li', h('a.list-item', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 20), h('span.grow', 'Source code on GitHub'), icon('external', 16))),
         ),
       ),
   });
